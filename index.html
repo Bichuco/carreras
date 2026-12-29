@@ -43,11 +43,13 @@ label{display:block;font-weight:600;margin:14px 0 4px}
 select{min-height:44px;font-weight:600;appearance:none;padding-right:34px;background:var(--bg) no-repeat right 12px center/12px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23888' stroke-width='2'/%3E%3C/svg%3E")}
 .f select{width:auto;max-width:100%}select.on{background-color:var(--course);border-color:var(--course);color:var(--on)}select.on option{background:var(--bg);color:var(--ink)}
 @media(max-width:480px){header .f{gap:6px}header button{padding:0 8px;font-size:15px}header select{flex:1 1 150px;font-size:16px}}
+#map>g:not(#over) path{vector-effect:non-scaling-stroke}
+#cb[hidden]{display:none}#comp{flex:1 1 100%;max-width:480px}
 #vac{margin:0;padding:12px 16px;background:var(--near)}
 </style>
 <header><div class="w"><h1>Carreras O-Pie 2027</h1>
 <p class="soft" id="next"></p>
-<div class="f" role="group" aria-label="Elegir liga"><button data-f="NAC">Nacional</button><button data-f="AND">Andalucía</button><button data-f="todas">Todas</button><button data-f="mias">Las mías</button><select id="com" aria-label="Otra comunidad"></select><select id="prv" aria-label="Provincia andaluza"></select></div><div class="f" id="mods" role="group" aria-label="Modalidades"><button data-m="P">O-Pie</button><button data-m="S">Sprint</button><button data-m="B">MTBO</button><button data-m="T">Trail-O</button><button id="irc">Comparar fechas</button></div></div></header>
+<div class="f" role="group" aria-label="Elegir liga"><button data-f="NAC">Nacional</button><button data-f="AND">Andalucía</button><button data-f="todas">Todas</button><button data-f="mias">Las mías</button><select id="com" aria-label="Otra comunidad"></select><select id="prv" aria-label="Provincia andaluza"></select></div><div class="f" id="cb" hidden><select id="comp" aria-label="Competición"></select></div><div class="f" id="mods" role="group" aria-label="Modalidades"><button data-m="P">O-Pie</button><button data-m="S">Sprint</button><button data-m="B">MTBO</button><button data-m="T">Trail-O</button><button id="irc">Comparar fechas</button></div></div></header>
 <main><p id="vac" hidden></p><section class="top"><div id="box"><svg id="map" viewBox="60 85 960 720" role="group" aria-label="Mapa de España con las carreras"></svg><div class="zoom"><button id="zin" aria-label="Acercar">+</button><button id="zout" aria-label="Alejar">−</button></div></div>
 <article id="card" aria-live="polite"></article></section>
 <style>
@@ -61,7 +63,7 @@ select{min-height:44px;font-weight:600;appearance:none;padding-right:34px;backgr
 </style>
 <section id="cmp"><div class="w"><h2>¿Coinciden el mismo fin de semana?</h2><p class="soft">Elige dos ligas y modalidades y compara sus fechas. «Provinciales» son las andaluzas.</p>
 <div class="f" id="pre"></div>
-<div class="lados"><div><h3>Una</h3><select id="ak" aria-label="Primera liga"></select><select id="am" aria-label="Primera modalidad"></select></div><div><h3>Otra</h3><select id="bk" aria-label="Segunda liga"></select><select id="bm" aria-label="Segunda modalidad"></select></div></div>
+<div class="lados"><div><h3>Una</h3><select id="ak" aria-label="Primera liga"></select><select id="ac" aria-label="Primera competición"></select><select id="am" aria-label="Primera modalidad"></select></div><div><h3>Otra</h3><select id="bk" aria-label="Segunda liga"></select><select id="bc" aria-label="Segunda competición"></select><select id="bm" aria-label="Segunda modalidad"></select></div></div>
 <label class="ck"><input type="checkbox" id="ct">Ver también las fechas que no coinciden</label>
 <p id="cn" role="status"></p><div id="cl"></div></div></section>
 <style>
@@ -113,14 +115,24 @@ function mix(){const m=new Map(BASE.map(r=>[r.id,r]));for(const id in over_)m.se
  for(const k in L)for(const g of['','B','T'])R.filter(r=>k in r.l&&cls(r)==g).forEach((r,i)=>r.l[k]=r.l[k]||g+(i+1))}
 const prin=r=>L[fil]&&fil in r.l?fil:Object.keys(r.l)[0],num=r=>(prin(r)=='NAC'&&fil!='NAC'?'N':'')+r.l[prin(r)];
 const enliga=r=>fil in r.l;
-const vis=()=>R.filter(r=>pasa(r,mods)).filter(r=>fil=='todas'||(fil=='mias'?marks[r.id]?.e:enliga(r)||r.en==fil||r.pr==fil));
+// competiciones a las que pertenece una carrera dentro de una liga, comunidad o provincia
+const comps=(r,k)=>{if(k=='PROV')return[...new Set(Object.keys(P).filter(x=>x in r.l).flatMap(x=>comps(r,x)))];const o=[];
+ if(r.c?.[k])o.push(r.c[k]);
+ if(P[k]&&'AND'in r.l)o.push('Liga Andaluza');
+ if(k=='NAC'?'NAC'in r.l:(k in r.l||r.en==k||r.pr==k)&&'NAC'in r.l)o.push('Liga Nacional');
+ if(!o.length&&k in r.l)o.push(P[k]?'Sin circuito':'Liga autonómica');return o};
+const lista=(k,m)=>{const c=new Map();for(const r of R)if(pasa(r,m)&&(k=='PROV'?Object.keys(r.l).some(x=>P[x]):k in r.l||r.en==k||r.pr==k))for(const x of comps(r,k))c.set(x,(c.get(x)||0)+1);return[...c].sort((a,b)=>/^(Sin|Liga N|Liga A)/.test(a[0])-/^(Sin|Liga N|Liga A)/.test(b[0])||b[1]-a[1])};
+let cf='';
+const vis=()=>R.filter(r=>pasa(r,mods)).filter(r=>!cf||!L[fil]||comps(r,fil).includes(cf)).filter(r=>fil=='todas'||(fil=='mias'?marks[r.id]?.e:enliga(r)||r.en==fil||r.pr==fil));
 function encaja(){const p=vis().filter(r=>r.x!=null);if(!L[fil]||fil=='NAC'||!p.length){z=1;cx=540;cy=445;return}
- const X=p.map(r=>r.x),Y=p.map(r=>r.y),a=Math.min(...X),b=Math.max(...X),c=Math.min(...Y),d=Math.max(...Y);z=Math.max(1,Math.min(7,960/(b-a+110),720/(d-c+110)));cx=(a+b)/2;cy=(c+d)/2}
+ const X=p.map(r=>r.x),Y=p.map(r=>r.y),a=Math.min(...X),b=Math.max(...X),c=Math.min(...Y),d=Math.max(...Y);z=Math.max(1,Math.min(cf?25:7,960/(b-a+(cf?28:110)),720/(d-c+(cf?28:110))));cx=(a+b)/2;cy=(c+d)/2}
 function proxima(){const v=vis(),n=v.find(r=>D(r.b)>=today),d=n?Math.round((D(n.a)-today)/864e5):0;
  $('next').textContent=n?`Próxima: ${n.n}, ${short(n)}${d>0?`, dentro de ${d} ${d==1?'día':'días'}`:', en marcha'}.`:v.length?'No quedan carreras por delante.':'';
- const e=$('vac'),k=L[fil],own=v.some(r=>!L[fil]||enliga(r));e.hidden=!k||own;const hay=k&&R.some(enliga);if(!e.hidden)e.innerHTML=hay?`No hay carreras de ${[...mods].map(x=>MD[x]).join(' ni ')} en la liga de ${esc(k[0])}.${v.length?' Se muestran las de otras ligas que se corren aquí.':''}`:`${P[fil]?'El calendario 2027 de la FADO deja en blanco las pruebas provinciales de':'No he encontrado publicado el calendario 2027 de la liga de'} ${esc(k[0])}.${v.length?' Se muestran las pruebas de otras ligas que se corren aquí.':''}${k[1]?` <a href="${k[1]}">Ver su web</a>`:''}`}
+ const e=$('vac'),k=L[fil],own=v.some(r=>!L[fil]||enliga(r));e.hidden=!k||own||!!(cf&&v.length);const hay=k&&R.some(enliga);if(!e.hidden)e.innerHTML=hay?`No hay carreras de ${[...mods].map(x=>MD[x]).join(' ni ')} en la liga de ${esc(k[0])}.${v.length?' Se muestran las de otras ligas que se corren aquí.':''}`:`${P[fil]?'El calendario 2027 de la FADO deja en blanco las pruebas provinciales de':'No he encontrado publicado el calendario 2027 de la liga de'} ${esc(k[0])}.${v.length?' Se muestran las pruebas de otras ligas que se corren aquí.':''}${k[1]?` <a href="${k[1]}">Ver su web</a>`:''}`}
 function setM(m){mods=[...'PSBT'].filter(x=>mods.includes(x)!=(x==m)).join('')||'PSBT';menus();setF(fil)}
-function setF(f){fil=f;const v=vis();if(v.length&&!v.some(r=>r.id==sel))sel=(v.find(r=>D(r.b)>=today)||v[0]).id;encaja();all();view()}
+function selC(){const l=L[fil]?lista(fil,mods):[];if(cf&&!l.some(x=>x[0]==cf))l.push([cf,0]);$('cb').hidden=l.length<2;
+ $('comp').innerHTML=`<option value="">Todas las competiciones de ${esc(L[fil]?.[0]||'')}</option>`+l.map(([a,n])=>`<option value="${esc(a)}" ${a==cf?'selected':''}>${esc(a)} (${n})</option>`).join('');$('comp').className=cf?'on':''}
+function setF(f){if(f!=fil)cf='';fil=f;selC();const v=vis();if(v.length&&!v.some(r=>r.id==sel))sel=(v.find(r=>D(r.b)>=today)||v[0]).id;encaja();all();view()}
 const ST=['Voy','Quizá','No voy'];
 
 // ---- mapa
@@ -130,7 +142,7 @@ svg.innerHTML=`<g fill="var(--near)" stroke="var(--near)" stroke-width="4">${G.v
 function over(){
  const u=scale(),v=vis(),p=v.filter(r=>r.x!=null),k=fil=='todas'?.8:1,rd=12*u*k;
  let h='';for(const k in NAMES){const[n,x,y]=NAMES[k];h+=`<text x="${x}" y="${y}" font-size="${13*u}" fill="var(--soft)" text-anchor="middle">${n}</text>`}
- for(const g of['','B','T']){const c=L[fil]?p.filter(r=>enliga(r)&&cls(r)==g&&!(r.x<262&&r.y>690)):[];
+ for(const co of L[fil]?new Set(p.filter(enliga).flatMap(r=>comps(r,fil))):[])for(const g of['','B','T']){const c=L[fil]?p.filter(r=>(enliga(r)&&comps(r,fil)[0]==co)&&cls(r)==g&&!(r.x<262&&r.y>690)):[];
  for(let i=1;i<c.length;i++){const a=c[i-1],b=c[i],dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy);if(l>2*rd+2*u)h+=`<line x1="${a.x+dx/l*rd}" y1="${a.y+dy/l*rd}" x2="${b.x-dx/l*rd}" y2="${b.y-dy/l*rd}" stroke="var(--course)" stroke-width="${1.4*u}" stroke-opacity=".45" ${g?`stroke-dasharray="${5*u} ${4*u}"`:''}/>`}}
  for(const r of [...p].sort((a,b)=>(a.id==sel)-(b.id==sel))){const s=r.id==sel,q=s?15*u:rd,t=num(r),fs=(s?15:13)*k**(!s)*u*(t.length>3?.68:t.length>2?.8:1),col=`var(--${tipo(prin(r))})`;
   h+=`<g class="pin" data-id="${esc(r.id)}" role="button" tabindex="0" aria-label="${esc(L[prin(r)][0]+' '+t+', '+r.n+', '+short(r))}" aria-pressed="${s}"><circle class="hit" cx="${r.x}" cy="${r.y}" r="${18*u*k}" fill="transparent"/>`+
@@ -139,8 +151,8 @@ function over(){
  if(F?.x!=null)h+=`<circle cx="${F.x}" cy="${F.y}" r="${9*u}" fill="var(--flag)" stroke="#fff" stroke-width="${3*u}"/>`;
  $('over').innerHTML=h}
 function scale(){const w=svg.clientWidth||360,h=svg.clientHeight||270;return Math.max(960/z/w,720/z/h)}
-function view(){const w=960/z,h=720/z;cx=Math.min(1020-w/2,Math.max(60+w/2,cx));cy=Math.min(805-h/2,Math.max(85+h/2,cy));svg.setAttribute('viewBox',[cx-w/2,cy-h/2,w,h].join(' '));svg.classList.toggle('z',z>1);$('zout').disabled=z<=1;$('zin').disabled=z>=9;over()}
-const zoom=f=>{const r=get(sel);if(z==1&&f>1&&r?.x!=null){cx=r.x;cy=r.y}z=Math.min(9,Math.max(1,z*f));view()};
+function view(){const w=960/z,h=720/z;cx=Math.min(1020-w/2,Math.max(60+w/2,cx));cy=Math.min(805-h/2,Math.max(85+h/2,cy));svg.setAttribute('viewBox',[cx-w/2,cy-h/2,w,h].join(' '));svg.classList.toggle('z',z>1);$('zout').disabled=z<=1;$('zin').disabled=z>=30;over()}
+const zoom=f=>{const r=get(sel);if(z==1&&f>1&&r?.x!=null){cx=r.x;cy=r.y}z=Math.min(30,Math.max(1,z*f));view()};
 $('zin').onclick=()=>zoom(1.6);$('zout').onclick=()=>zoom(1/1.6);
 let drag=null,moved=false;
 svg.onpointerdown=e=>{moved=false;if(z>1)drag={x:e.clientX,y:e.clientY,cx,cy}};
@@ -153,11 +165,11 @@ svg.onkeydown=e=>{const g=e.target.closest('.pin');if(g&&(e.key=='Enter'||e.key=
 function card(){
  const r=get(sel);if(!r||!vis().length){$('card').innerHTML=`<h2>Sin carreras</h2><p>${fil=='mias'?'Elige una carrera y pulsa «Voy» o «Quizá» para verla aquí.':'Cuando se publique el calendario, aparecerán aquí.'}</p>`;return}
  const m=marks[sel]||{},q=encodeURIComponent(r.q||r.s);
- $('card').innerHTML=`<div class="nav"><button data-go="-1">Anterior</button><button data-go="1">Siguiente</button></div><p class="soft">${esc(long(r))}</p><h2>${esc(r.n)}</h2><dl><dt>Número</dt><dd>${Object.keys(r.l).filter(k=>L[k]).map(k=>esc(L[k][0]+' '+r.l[k])).join(', ')}</dd><dt>Modalidad</dt><dd>${mtx(r)}</dd><dt>Sede</dt><dd>${esc(r.s)}</dd>${r.o?`<dt>Organiza</dt><dd>${esc(r.o)}</dd>`:''}${r.t?`<dt>Puntúa</dt><dd>${esc(r.t)}</dd>`:''}${(r.d||[]).map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${r.w?`<p class="warn">${esc(r.w)}</p>`:''}<div class="go">${r.x!=null&&!/sin indicar/.test(r.s)?`<a href="https://www.google.com/maps/search/?api=1&query=${q}">Ver la zona en Google Maps</a>`:''}${(r.u||[['Calendario FEDO','https://www.fedo.org/web/competicion/o-pie/calendario']]).filter(x=>/^https?:/.test(x[1])).map(([a,b])=>`<a href="${esc(b)}">${esc(a)}</a>`).join('')}</div><div class="f" role="group" aria-label="¿Vas a ir?">${ST.map(s=>`<button data-st="${s}" aria-pressed="${m.e==s}" ${ready?'':'disabled'}>${s}</button>`).join('')}</div><label for="nota">Mi nota</label><textarea id="nota" rows="2" maxlength="500" placeholder="Alojamiento, coche, con quién voy…" ${ready?'':'disabled'}></textarea><div class="f"><button id="nok" ${ready?'':'disabled'}>Guardar nota</button></div><p id="st" class="soft" role="status"></p>${saveR?'<div class="f"><button data-ed="1">Corregir datos</button><button data-oc="1">Ocultar carrera</button></div>':''}`;
+ $('card').innerHTML=`<div class="nav"><button data-go="-1">Anterior</button><button data-go="1">Siguiente</button></div><p class="soft">${esc(long(r))}</p><h2>${esc(r.n)}</h2><dl><dt>Número</dt><dd>${Object.keys(r.l).filter(k=>L[k]).map(k=>esc(L[k][0]+' '+r.l[k])).join(', ')}</dd><dt>Competición</dt><dd>${esc([...new Set(Object.keys(r.l).filter(k=>L[k]).flatMap(k=>comps(r,k).map(c=>c=='Sin circuito'?'Sin circuito':C[k]&&c=='Liga autonómica'?'Liga de '+L[k][0]:P[k]&&!/^Liga (Andaluza|Nacional)$/.test(c)?c+' ('+L[k][0]+')':c)))].join(', '))}</dd><dt>Modalidad</dt><dd>${mtx(r)}</dd><dt>Sede</dt><dd>${esc(r.s)}</dd>${r.o?`<dt>Organiza</dt><dd>${esc(r.o)}</dd>`:''}${r.t?`<dt>Puntúa</dt><dd>${esc(r.t)}</dd>`:''}${(r.d||[]).map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>${r.w?`<p class="warn">${esc(r.w)}</p>`:''}<div class="go">${r.x!=null&&!/sin indicar/.test(r.s)?`<a href="https://www.google.com/maps/search/?api=1&query=${q}">Ver la zona en Google Maps</a>`:''}${(r.u||[['Calendario FEDO','https://www.fedo.org/web/competicion/o-pie/calendario']]).filter(x=>/^https?:/.test(x[1])).map(([a,b])=>`<a href="${esc(b)}">${esc(a)}</a>`).join('')}</div><div class="f" role="group" aria-label="¿Vas a ir?">${ST.map(s=>`<button data-st="${s}" aria-pressed="${m.e==s}" ${ready?'':'disabled'}>${s}</button>`).join('')}</div><label for="nota">Mi nota</label><textarea id="nota" rows="2" maxlength="500" placeholder="Alojamiento, coche, con quién voy…" ${ready?'':'disabled'}></textarea><div class="f"><button id="nok" ${ready?'':'disabled'}>Guardar nota</button></div><p id="st" class="soft" role="status"></p>${saveR?'<div class="f"><button data-ed="1">Corregir datos</button><button data-oc="1">Ocultar carrera</button></div>':''}`;
  $('nota').value=draft[sel]??m.n??'';$('st').textContent=ready?'':msg}
 let msg='Cargando tus marcas…';
-function rows(){const v=vis();$('lt').textContent=fil=='todas'?'Todas por fecha':fil=='mias'?'Mis carreras':L[fil][0]+' por fecha';
- $('rows').innerHTML=v.map(r=>`<button data-id="${esc(r.id)}" aria-pressed="${r.id==sel}" style="--c:var(--${tipo(prin(r))})"><i>${esc(num(r))}</i><span>${short(r)}</span><span><b>${esc(r.n)}</b><small>${fil!=prin(r)?esc(L[prin(r)][0])+' · ':''}${mtx(r)} · ${esc(r.s)}${marks[r.id]?.e?' · '+esc(marks[r.id].e):''}</small></span></button>`).join('')||`<p style="padding:16px 0">${fil=='mias'?'Aún no has marcado ninguna carrera. Elige una y pulsa «Voy» o «Quizá».':'Todavía no hay carreras.'}</p>`;
+function rows(){const v=vis();$('lt').textContent=fil=='todas'?'Todas por fecha':fil=='mias'?'Mis carreras':L[fil][0]+(cf?', '+cf:'')+' por fecha';
+ $('rows').innerHTML=v.map(r=>`<button data-id="${esc(r.id)}" aria-pressed="${r.id==sel}" style="--c:var(--${tipo(prin(r))})"><i>${esc(num(r))}</i><span>${short(r)}</span><span><b>${esc(r.n)}</b><small>${P[fil]&&comps(r,fil).length?esc(comps(r,fil).join(' y '))+' · ':fil!=prin(r)?esc(L[prin(r)][0])+' · ':''}${mtx(r)} · ${esc(r.s)}${marks[r.id]?.e?' · '+esc(marks[r.id].e):''}</small></span></button>`).join('')||`<p style="padding:16px 0">${fil=='mias'?'Aún no has marcado ninguna carrera. Elige una y pulsa «Voy» o «Quizá».':'Todavía no hay carreras.'}</p>`;
  $('com').value=C[fil]&&fil!='AND'?fil:'';$('prv').value=P[fil]?fil:'';$('com').className=$('com').value?'on':'';$('prv').className=$('prv').value?'on':'';
  document.querySelectorAll('[data-f]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f==fil));document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',mods.includes(b.dataset.m)))}
 function all(){proxima();rows();card();over()}
@@ -165,6 +177,7 @@ function pick(id){sel=id;const r=get(id);if(z>1&&r.x!=null){cx=r.x;cy=r.y;all();
 const cuenta=k=>R.filter(r=>k in r.l&&pasa(r,mods)).length;
 function menus(){comparar();for(const[id,o,t]of[['com',C,'Otra comunidad'],['prv',P,'Provincias']])$(id).innerHTML=`<option value="">${t}</option>`+Object.keys(o).filter(k=>k!='AND').map(k=>`<option value="${k}">${o[k][0]} (${cuenta(k)})</option>`).join('')}
 document.querySelector('header').onclick=e=>{const f=e.target.dataset.f,m=e.target.dataset.m;if(f)setF(f);if(m)setM(m);if(e.target.id=='irc')$('cmp').scrollIntoView({block:'start'})};
+$('comp').onchange=e=>{cf=e.target.value;setF(fil)};
 $('com').onchange=$('prv').onchange=e=>setF(e.target.value||'NAC');
 $('rows').onclick=e=>{const b=e.target.closest('[data-id]');if(b){pick(b.dataset.id);$('box').scrollIntoView({block:'start'})}};
 $('card').oninput=e=>{if(e.target.id=='nota')draft[sel]=e.target.value};
@@ -180,18 +193,18 @@ $('card').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
  try{await save(nm,t);marks=nm;if(b.id=='nok')delete draft[r.id];all();$('st').textContent='Guardado.'}catch(x){st.textContent='No se ha podido guardar. Prueba otra vez.'}};
 
 // ---- comparador: agrupa por fin de semana (sábado y domingo) o por día suelto entre semana
-let Q={ak:'AND',am:'PSBT',bk:'PROV',bm:'PSBT',ct:false};
+let Q={ak:'AND',am:'PSBT',bk:'PROV',bm:'PSBT',ac:'',bc:'',ct:false};
 const GR={NAC:'Nacional',AND:'Andalucía',PROV:'Provinciales',AUT:'Autonómicas','*':'Todas las ligas'};
-const lig=(r,k)=>k=='*'?Object.keys(r.l).filter(x=>L[x]):k=='PROV'?Object.keys(r.l).filter(x=>P[x]):k=='AUT'?Object.keys(r.l).filter(x=>C[x]):k in r.l?[k]:[];
+const lig=(r,k)=>k=='*'?Object.keys(r.l).filter(x=>L[x]):k=='PROV'?Object.keys(r.l).filter(x=>P[x]):k=='AUT'?Object.keys(r.l).filter(x=>C[x]):k in r.l?[k]:(r.pr==k||r.en==k)?[Object.keys(r.l)[0]]:[];
 const pad=n=>String(n).padStart(2,'0'),iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 function claves(r){const o=new Set();for(let d=D(r.a),e=D(r.b);d<=e;d=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)){const w=d.getDay();o.add(w==6||w==0?iso(new Date(d.getFullYear(),d.getMonth(),d.getDate()-(w==0?1:0)))+'f':iso(d))}return o}
-const PRE=[['Andaluza y provinciales','AND','PSBT','PROV','PSBT'],['O-Pie y MTBO andaluces','AND','P','AND','B'],['O-Pie y Sprint andaluces','AND','P','AND','S'],['Andaluza y nacional','AND','PSBT','NAC','PSBT'],['O-Pie y Trail-O andaluces','AND','PS','AND','T'],['O-Pie y MTBO nacionales','NAC','PS','NAC','B']];
+const PRE=[['Andaluza y provinciales','AND','PSBT','PROV','PSBT'],['Provincial y parques de Sevilla','SE','PSBT','SE','PSBT','Circuito Provincial','Circuito de Parques'],['Provincial y parques de Granada','GR','PSBT','GR','PSBT','Liga Provincial','Liga de Parques'],['O-Pie y MTBO andaluces','AND','P','AND','B'],['O-Pie y Sprint andaluces','AND','P','AND','S'],['Andaluza y nacional','AND','PSBT','NAC','PSBT'],['O-Pie y Trail-O andaluces','AND','PS','AND','T'],['O-Pie y MTBO nacionales','NAC','PS','NAC','B']];
 $('pre').innerHTML=PRE.map((p,i)=>`<button data-p="${i}">${p[0]}</button>`).join('');
 const opc=(o,v)=>o.map(([a,b])=>`<option value="${a}" ${a==v?'selected':''}>${b}</option>`).join('');
 function comparar(){
- for(const x of'ab'){$(x+'k').innerHTML=opc(Object.entries(GR),Q[x+'k'])+`<optgroup label="Otras comunidades">${opc(Object.keys(C).filter(k=>k!='AND').map(k=>[k,C[k][0]]),Q[x+'k'])}</optgroup><optgroup label="Provincias">${opc(Object.keys(P).map(k=>[k,P[k][0]]),Q[x+'k'])}</optgroup>`;$(x+'m').innerHTML=opc([['PSBT','Modalidad: todas'],['P','O-Pie'],['S','Sprint'],['PS','O-Pie y Sprint'],['B','MTBO'],['T','Trail-O']],Q[x+'m'])}
- $('ct').checked=Q.ct;document.querySelectorAll('[data-p]').forEach(b=>{const p=PRE[b.dataset.p];b.setAttribute('aria-pressed',p[1]==Q.ak&&p[2]==Q.am&&p[3]==Q.bk&&p[4]==Q.bm)});
- const lado=x=>R.filter(r=>lig(r,Q[x+'k']).length&&pasa(r,Q[x+'m'])),A=lado('a'),B=lado('b'),m=new Map();
+ for(const x of'ab'){$(x+'k').innerHTML=opc(Object.entries(GR),Q[x+'k'])+`<optgroup label="Otras comunidades">${opc(Object.keys(C).filter(k=>k!='AND').map(k=>[k,C[k][0]]),Q[x+'k'])}</optgroup><optgroup label="Provincias">${opc(Object.keys(P).map(k=>[k,P[k][0]]),Q[x+'k'])}</optgroup>`;$(x+'m').innerHTML=opc([['PSBT','Modalidad: todas'],['P','O-Pie'],['S','Sprint'],['PS','O-Pie y Sprint'],['B','MTBO'],['T','Trail-O']],Q[x+'m']);const l=L[Q[x+'k']]||Q[x+'k']=='PROV'?lista(Q[x+'k'],'PSBT').filter(y=>Q[x+'k']in L||!/^Liga (A|N)/.test(y[0])):[];if(!l.some(y=>y[0]==Q[x+'c']))Q[x+'c']='';$(x+'c').disabled=l.length<2;$(x+'c').innerHTML=`<option value="">Competición: todas</option>`+l.map(([a])=>`<option value="${esc(a)}" ${a==Q[x+'c']?'selected':''}>${esc(a)}</option>`).join('')}
+ $('ct').checked=Q.ct;document.querySelectorAll('[data-p]').forEach(b=>{const p=PRE[b.dataset.p];b.setAttribute('aria-pressed',p[1]==Q.ak&&p[2]==Q.am&&p[3]==Q.bk&&p[4]==Q.bm&&(p[5]||'')==Q.ac&&(p[6]||'')==Q.bc)});
+ const lado=x=>R.filter(r=>(Q[x+'c']?comps(r,Q[x+'k']).includes(Q[x+'c']):Q[x+'k']in L?Q[x+'k']in r.l:lig(r,Q[x+'k']).length)&&pasa(r,Q[x+'m'])),A=lado('a'),B=lado('b'),m=new Map();
  for(const[i,g]of[[0,A],[1,B]])for(const r of g)for(const c of claves(r)){if(!m.has(c))m.set(c,[[],[]]);m.get(c)[i].push(r)}
  let filas=[...m].sort((a,b)=>a[0]<b[0]?-1:1),nc=0,nm=0,ult='',h='';
  const it=(r,k)=>`<button data-id="${esc(r.id)}" style="--c:var(--${tipo(lig(r,k)[0])})"><b>${esc(lig(r,k).map(x=>L[x][0]+' '+r.l[x]).join(', '))}</b> ${esc(r.n)}<small>${short(r)} · ${mtx(r)} · ${esc(r.s)}</small></button>`;
@@ -204,7 +217,7 @@ function comparar(){
  $('cn').textContent=!A.length||!B.length?`No hay carreras publicadas de ${!A.length?'la primera':'la segunda'} selección.`:`${nc?pl(nc,'fecha con carreras distintas a la vez','fechas con carreras distintas a la vez'):'Ninguna fecha con carreras distintas a la vez'}${nm?`, y ${pl(nm,'en que es la misma prueba','en que es la misma prueba')}`:''}.`;
  $('cl').innerHTML=h}
 $('cmp').onchange=e=>{const i=e.target.id;if(i in Q){Q[i]=i=='ct'?e.target.checked:e.target.value;comparar();$(i).focus({preventScroll:true})}};
-$('cmp').onclick=e=>{const p=e.target.closest('[data-p]'),r=e.target.closest('[data-id]');if(p){const x=PRE[p.dataset.p];Q={...Q,ak:x[1],am:x[2],bk:x[3],bm:x[4]};comparar()}
+$('cmp').onclick=e=>{const p=e.target.closest('[data-p]'),r=e.target.closest('[data-id]');if(p){const x=PRE[p.dataset.p];Q={...Q,ak:x[1],am:x[2],bk:x[3],bm:x[4],ac:x[5]||'',bc:x[6]||''};comparar()}
  if(r){const c=get(r.dataset.id);sel=c.id;if(!pasa(c,mods)){mods='PSBT';menus()}if(!vis().includes(c))setF(Object.keys(c.l).find(k=>L[k]));else pick(c.id);$('box').scrollIntoView({block:'start'})}};
 
 // ---- registro de actividad
