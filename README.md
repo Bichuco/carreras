@@ -1,6 +1,6 @@
 # Carreras O-Pie 2027
 
-Mapa interactivo de las carreras de orientación de 2027 en España: O-Pie, Sprint, MTBO y Trail-O, por liga nacional, comunidades y provincias andaluzas, con comparador de fechas.
+Mapa interactivo de las carreras de orientación de 2027 en España: O-Pie, Sprint, MTBO y Trail-O, por liga nacional, comunidades y provincias, con comparador de fechas.
 
 Web: https://bichuco.github.io/carreras/
 
