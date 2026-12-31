@@ -62,7 +62,11 @@ select{min-height:44px;font-weight:600;appearance:none;padding-right:34px;backgr
 .lados{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}.lados h3{font-size:22px;margin-bottom:6px}.lados select{width:100%;margin-bottom:8px;padding-right:28px}
 #pre{flex-wrap:nowrap;overflow-x:auto;padding:4px}#pre button{flex:none}.lados select{font-size:16px;padding-left:10px}
 #cn{font-size:20px;font-weight:600;margin:18px 0 8px}
-.cr{border-top:1px solid var(--line);padding:12px 0}.cr h4{margin:0 0 6px;font-size:16px}.cr h4 span{font-weight:500;color:var(--soft)}
+:root{--hit:#ffe2b3}
+@media (prefers-color-scheme:dark){:root{--hit:#4d3408}}
+:root[data-theme=light]{--hit:#ffe2b3}:root[data-theme=dark]{--hit:#4d3408}
+.cr{border-top:1px solid var(--line);padding:12px}
+.cr.si{background:var(--hit);border:0;border-radius:6px;margin:10px 0}.cr.si+.cr:not(.si){border-top:0}.cr.si h4 span,.cr.si small,.cr.si em{color:var(--ink)}.cr.si h4 span{font-weight:700}.cr h4{margin:0 0 6px;font-size:16px}.cr h4 span{font-weight:500;color:var(--soft)}
 .cr>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cr button{display:block;width:100%;text-align:left;border:0;background:none;padding:6px 0;font-weight:500;line-height:1.35}.cr button b{color:var(--c)}.cr small{display:block;font-size:14px;color:var(--soft)}.cr em{font-style:normal;color:var(--soft);padding:6px 0}
 .ck{display:flex;gap:10px;align-items:center;min-height:44px;margin:8px 0 0}.ck input{width:22px;height:22px;accent-color:var(--course);flex:none}
 </style>
@@ -231,7 +235,7 @@ function comparar(){
   const y=a.filter(r=>b.includes(r)),a2=a.filter(r=>!y.includes(r)),b2=b.filter(r=>!y.includes(r)),co=a.length&&b.length;
   const choca=(a2.length&&b.length)||(b2.length&&a.length);if(!co&&!Q.ct)continue;if(co)choca?nc++:nm++;
   const d=D(c.slice(0,10)),f=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1),t=c.endsWith('f')?`${d.getDate()}${d.getMonth()!=f.getMonth()?' '+M[d.getMonth()]:''}–${f.getDate()} ${M[f.getMonth()]}`:`${wd(d)} ${d.getDate()} ${M[d.getMonth()]}`;
-  h+=`<div class="cr"><h4>${t} <span>${!co?'no coincide':choca?'coinciden':'la misma prueba'}</span></h4>${y.length?y.map(r=>it(r,lig(r,Q.ak).length?Q.ak:Q.bk)).join('')+(choca?'<small>Cuenta para los dos lados.</small>':''):''}${a2.length||b2.length?`<div><div>${a2.map(r=>it(r,Q.ak)).join('')||'<em>–</em>'}</div><div>${b2.map(r=>it(r,Q.bk)).join('')||'<em>–</em>'}</div></div>`:''}</div>`}
+  h+=`<div class="cr${choca?' si':''}"><h4>${t} <span>${!co?'no coincide':choca?'coinciden':'la misma prueba'}</span></h4>${y.length?y.map(r=>it(r,lig(r,Q.ak).length?Q.ak:Q.bk)).join('')+(choca?'<small>Cuenta para los dos lados.</small>':''):''}${a2.length||b2.length?`<div><div>${a2.map(r=>it(r,Q.ak)).join('')||'<em>–</em>'}</div><div>${b2.map(r=>it(r,Q.bk)).join('')||'<em>–</em>'}</div></div>`:''}</div>`}
  const pl=(n,a,b)=>`${n} ${n==1?a:b}`;
  $('cn').textContent=!A.length||!B.length?`No hay carreras publicadas de ${!A.length?'la primera':'la segunda'} selección.`:`${nc?pl(nc,'fecha con carreras distintas a la vez','fechas con carreras distintas a la vez'):'Ninguna fecha con carreras distintas a la vez'}${nm?`, y ${pl(nm,'en que es la misma prueba','en que es la misma prueba')}`:''}.`;
  $('cl').innerHTML=h}
