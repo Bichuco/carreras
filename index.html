@@ -7,8 +7,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#15120c);--ink:light-dark(#1d1a14,#f6efdf);--soft:light-dark(#5b5547,#c0b59d);--line:light-dark(#d9d2c0,#3d3728);--sea:light-dark(#a9dcf0,#0d3446);--land:light-dark(#ffcf6b,#6d5219);--and:light-dark(#ffb52e,#96701c);--near:light-dark(#efe9da,#26231b);--course:light-dark(#a3128f,#ff8df0);--on:light-dark(#fff,#2a0425);--disc:light-dark(#fff,#1c1710);--aut:light-dark(#0b4f9c,#8cc4ff);--prv:light-dark(#8a2b06,#ffb08a);--flag:#f26a1b}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light;--bg:#fff;--ink:#1d1a14;--soft:#5b5547;--line:#d9d2c0;--sea:#a9dcf0;--land:#ffcf6b;--and:#ffb52e;--near:#efe9da;--course:#a3128f;--on:#fff;--disc:#fff;--aut:#0b4f9c;--prv:#8a2b06;--flag:#f26a1b}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#15120c;--ink:#f6efdf;--soft:#c0b59d;--line:#3d3728;--sea:#0d3446;--land:#6d5219;--and:#96701c;--near:#26231b;--course:#ff8df0;--on:#2a0425;--disc:#1c1710;--aut:#8cc4ff;--prv:#ffb08a;}}
+:root[data-theme=light]{color-scheme:light;--bg:#fff;--ink:#1d1a14;--soft:#5b5547;--line:#d9d2c0;--sea:#a9dcf0;--land:#ffcf6b;--and:#ffb52e;--near:#efe9da;--course:#a3128f;--on:#fff;--disc:#fff;--aut:#0b4f9c;--prv:#8a2b06;}
+:root[data-theme=dark]{color-scheme:dark;--bg:#15120c;--ink:#f6efdf;--soft:#c0b59d;--line:#3d3728;--sea:#0d3446;--land:#6d5219;--and:#96701c;--near:#26231b;--course:#ff8df0;--on:#2a0425;--disc:#1c1710;--aut:#8cc4ff;--prv:#ffb08a;}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,"Segoe UI",sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
